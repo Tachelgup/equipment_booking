@@ -28,12 +28,23 @@ func main() {
 
 	userRepository := repository.NewUserRepository(pool)
 	sessionRepository := repository.NewSessionRepository(pool)
+	categoryRepository := repository.NewCategoryRepository(pool)
+	equipmentRepository := repository.NewEquipmentRepository(pool)
 	sessionManager := auth.NewSessionManager(sessionRepository, cfg.SessionSecret)
 	authService := service.NewAuthService(userRepository, sessionManager)
+	categoryService := service.NewCategoryService(categoryRepository)
+	equipmentService := service.NewEquipmentService(equipmentRepository)
 
 	server := &http.Server{
-		Addr:    cfg.Address(),
-		Handler: handler.NewRouter(pool, sessionManager, userRepository, authService),
+		Addr: cfg.Address(),
+		Handler: handler.NewRouter(
+			pool,
+			sessionManager,
+			userRepository,
+			authService,
+			categoryService,
+			equipmentService,
+		),
 	}
 
 	log.Printf("starting server on %s", cfg.Address())

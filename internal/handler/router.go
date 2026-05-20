@@ -25,6 +25,8 @@ func NewRouter(
 	sessions SessionManager,
 	users appmiddleware.UserGetter,
 	authService AuthService,
+	categoryService CategoryService,
+	equipmentService EquipmentService,
 ) http.Handler {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.RequestID)
@@ -35,12 +37,30 @@ func NewRouter(
 	r.Use(appmiddleware.LoadUser(sessions, users))
 
 	authHandler := NewAuthHandler(authService, sessions)
+	categoryHandler := NewCategoryHandler(categoryService)
+	equipmentHandler := NewEquipmentHandler(equipmentService)
 
 	r.Get("/", Home)
 	r.Get("/health", Health(db))
 	r.Post("/register", authHandler.Register)
 	r.Post("/login", authHandler.Login)
 	r.Post("/logout", authHandler.Logout)
+
+	r.Get("/categories", categoryHandler.List)
+	r.Get("/equipment", equipmentHandler.List)
+	r.Get("/equipment/{id}", equipmentHandler.GetByID)
+
+	r.Group(func(r chi.Router) {
+		r.Use(appmiddleware.RequireAdmin)
+
+		r.Post("/admin/categories", categoryHandler.Create)
+		r.Put("/admin/categories/{id}", categoryHandler.Update)
+
+		r.Post("/admin/equipment", equipmentHandler.Create)
+		r.Put("/admin/equipment/{id}", equipmentHandler.Update)
+		r.Patch("/admin/equipment/{id}/status", equipmentHandler.ChangeStatus)
+		r.Patch("/admin/equipment/{id}/deactivate", equipmentHandler.Deactivate)
+	})
 
 	return r
 }
