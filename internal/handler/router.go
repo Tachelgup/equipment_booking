@@ -5,21 +5,24 @@ import (
 	"net/http"
 	"time"
 
+	appmiddleware "equipment-booking/internal/middleware"
+
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
 type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-func NewRouter(db Pinger) http.Handler {
+func NewRouter(db Pinger, sessions appmiddleware.SessionValidator, users appmiddleware.UserGetter) http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Logger)
-	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(chimiddleware.RequestID)
+	r.Use(chimiddleware.RealIP)
+	r.Use(chimiddleware.Logger)
+	r.Use(chimiddleware.Recoverer)
+	r.Use(chimiddleware.Timeout(60 * time.Second))
+	r.Use(appmiddleware.LoadUser(sessions, users))
 
 	r.Get("/", Home)
 	r.Get("/health", Health(db))

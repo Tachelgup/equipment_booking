@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"time"
 
+	"equipment-booking/internal/auth"
 	"equipment-booking/internal/config"
 	"equipment-booking/internal/db"
 	"equipment-booking/internal/handler"
+	"equipment-booking/internal/repository"
 )
 
 func main() {
@@ -23,9 +25,13 @@ func main() {
 	}
 	defer pool.Close()
 
+	userRepository := repository.NewUserRepository(pool)
+	sessionRepository := repository.NewSessionRepository(pool)
+	sessionManager := auth.NewSessionManager(sessionRepository, cfg.SessionSecret)
+
 	server := &http.Server{
 		Addr:    cfg.Address(),
-		Handler: handler.NewRouter(pool),
+		Handler: handler.NewRouter(pool, sessionManager, userRepository),
 	}
 
 	log.Printf("starting server on %s", cfg.Address())
