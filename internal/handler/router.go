@@ -15,7 +15,17 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-func NewRouter(db Pinger, sessions appmiddleware.SessionValidator, users appmiddleware.UserGetter) http.Handler {
+type SessionManager interface {
+	appmiddleware.SessionValidator
+	SessionCookies
+}
+
+func NewRouter(
+	db Pinger,
+	sessions SessionManager,
+	users appmiddleware.UserGetter,
+	authService AuthService,
+) http.Handler {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.RequestID)
 	r.Use(chimiddleware.RealIP)
@@ -24,8 +34,13 @@ func NewRouter(db Pinger, sessions appmiddleware.SessionValidator, users appmidd
 	r.Use(chimiddleware.Timeout(60 * time.Second))
 	r.Use(appmiddleware.LoadUser(sessions, users))
 
+	authHandler := NewAuthHandler(authService, sessions)
+
 	r.Get("/", Home)
 	r.Get("/health", Health(db))
+	r.Post("/register", authHandler.Register)
+	r.Post("/login", authHandler.Login)
+	r.Post("/logout", authHandler.Logout)
 
 	return r
 }

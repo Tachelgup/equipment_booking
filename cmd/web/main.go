@@ -11,6 +11,7 @@ import (
 	"equipment-booking/internal/db"
 	"equipment-booking/internal/handler"
 	"equipment-booking/internal/repository"
+	"equipment-booking/internal/service"
 )
 
 func main() {
@@ -28,10 +29,11 @@ func main() {
 	userRepository := repository.NewUserRepository(pool)
 	sessionRepository := repository.NewSessionRepository(pool)
 	sessionManager := auth.NewSessionManager(sessionRepository, cfg.SessionSecret)
+	authService := service.NewAuthService(userRepository, sessionManager)
 
 	server := &http.Server{
 		Addr:    cfg.Address(),
-		Handler: handler.NewRouter(pool, sessionManager, userRepository),
+		Handler: handler.NewRouter(pool, sessionManager, userRepository, authService),
 	}
 
 	log.Printf("starting server on %s", cfg.Address())

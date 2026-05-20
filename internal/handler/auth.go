@@ -1,0 +1,154 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	authpkg "equipment-booking/internal/auth"
+	"equipment-booking/internal/dto"
+	"equipment-booking/internal/models"
+	"equipment-booking/internal/service"
+)
+
+type AuthService interface {
+	Register(ctx context.Context, input dto.RegisterRequest) (service.AuthResult, error)
+	Login(ctx context.Context, input dto.LoginRequest) (service.AuthResult, error)
+	Logout(ctx context.Context, token string) error
+}
+
+type SessionCookies interface {
+	CookieName() string
+	Cookie(token string, expiresAt time.Time) *http.Cookie
+	ClearCookie() *http.Cookie
+}
+
+type AuthHandler struct {
+	authService AuthService
+	sessions    SessionCookies
+}
+
+func NewAuthHandler(authService AuthService, sessions SessionCookies) *AuthHandler {
+	return &AuthHandler{
+		authService: authService,
+		sessions:    sessions,
+	}
+}
+
+func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
+	var input dto.RegisterRequest
+	if err := readRequest(r, &input); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+
+	result, err := h.authService.Register(r.Context(), input)
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+
+	http.SetCookie(w, h.sessions.Cookie(result.Token, result.Session.ExpiresAt))
+	writeAuthSuccess(w, r, result.User, http.StatusCreated)
+}
+
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	var input dto.LoginRequest
+	if err := readRequest(r, &input); err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+
+	result, err := h.authService.Login(r.Context(), input)
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+
+	http.SetCookie(w, h.sessions.Cookie(result.Token, result.Session.ExpiresAt))
+	writeAuthSuccess(w, r, result.User, http.StatusOK)
+}
+
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(h.sessions.CookieName())
+	if err == nil {
+		if err := h.authService.Logout(r.Context(), cookie.Value); err != nil {
+			http.Error(w, "logout failed", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	http.SetCookie(w, h.sessions.ClearCookie())
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func readRequest(r *http.Request, dst any) error {
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		return json.NewDecoder(r.Body).Decode(dst)
+	}
+
+	if err := r.ParseForm(); err != nil {
+		return err
+	}
+
+	switch value := dst.(type) {
+	case *dto.RegisterRequest:
+		value.Name = r.FormValue("name")
+		value.Email = r.FormValue("email")
+		value.Password = r.FormValue("password")
+	case *dto.LoginRequest:
+		value.Email = r.FormValue("email")
+		value.Password = r.FormValue("password")
+	}
+
+	return nil
+}
+
+func writeAuthSuccess(w http.ResponseWriter, r *http.Request, user models.User, status int) {
+	if wantsJSON(r) {
+		writeJSON(w, status, map[string]any{
+			"id":    user.ID,
+			"name":  user.Name,
+			"email": user.Email,
+			"role":  user.Role,
+		})
+		return
+	}
+
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func writeAuthError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, service.ErrNameRequired),
+		errors.Is(err, service.ErrEmailRequired),
+		errors.Is(err, service.ErrInvalidEmail),
+		errors.Is(err, service.ErrPasswordRequired),
+		errors.Is(err, authpkg.ErrPasswordTooShort):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+	case errors.Is(err, service.ErrEmailAlreadyExists):
+		http.Error(w, err.Error(), http.StatusConflict)
+	case errors.Is(err, service.ErrInvalidCredentials):
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+	default:
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+	}
+}
+
+func wantsJSON(r *http.Request) bool {
+	return strings.Contains(r.Header.Get("Accept"), "application/json") ||
+		strings.HasPrefix(r.Header.Get("Content-Type"), "application/json")
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
