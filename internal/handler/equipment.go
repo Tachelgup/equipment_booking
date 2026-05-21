@@ -330,6 +330,8 @@ func readJSONOrForm(r *http.Request, dst any) error {
 		value.Status = r.FormValue("status")
 	case *dto.EquipmentStatusRequest:
 		value.Status = r.FormValue("status")
+	case *dto.UserRoleRequest:
+		value.Role = r.FormValue("role")
 	}
 
 	return nil

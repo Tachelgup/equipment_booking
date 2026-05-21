@@ -51,6 +51,18 @@ func (r *UserRepository) GetByID(ctx context.Context, id int64) (models.User, er
 	return scanUser(r.db.QueryRow(ctx, query, id))
 }
 
+func (r *UserRepository) UpdateRole(ctx context.Context, id int64, role models.UserRole) (models.User, error) {
+	const query = `
+		UPDATE users
+		SET role = $2,
+			updated_at = now()
+		WHERE id = $1
+		RETURNING id, name, email, password_hash, role, created_at, updated_at
+	`
+
+	return scanUser(r.db.QueryRow(ctx, query, id, role))
+}
+
 func (r *UserRepository) List(ctx context.Context) ([]models.User, error) {
 	const query = `
 		SELECT id, name, email, password_hash, role, created_at, updated_at

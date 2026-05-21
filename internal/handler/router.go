@@ -23,7 +23,8 @@ type SessionManager interface {
 func NewRouter(
 	db Pinger,
 	sessions SessionManager,
-	users UserStore,
+	users appmiddleware.UserGetter,
+	userService UserManager,
 	authService AuthService,
 	categoryService CategoryService,
 	equipmentService EquipmentService,
@@ -42,7 +43,7 @@ func NewRouter(
 	categoryHandler := NewCategoryHandler(categoryService)
 	equipmentHandler := NewEquipmentHandler(equipmentService, categoryService, renderer)
 	bookingHandler := NewBookingHandler(bookingService, renderer)
-	userHandler := NewUserHandler(users, renderer)
+	userHandler := NewUserHandler(userService, renderer)
 
 	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/static"))))
 
@@ -88,6 +89,8 @@ func NewRouter(
 
 		r.Get("/admin/bookings", bookingHandler.AdminList)
 		r.Get("/admin/users", userHandler.AdminList)
+		r.Patch("/admin/users/{id}/role", userHandler.UpdateRole)
+		r.Post("/admin/users/{id}/role", userHandler.UpdateRole)
 	})
 
 	return r

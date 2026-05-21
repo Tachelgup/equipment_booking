@@ -32,6 +32,7 @@ func main() {
 	equipmentRepository := repository.NewEquipmentRepository(pool)
 	sessionManager := auth.NewSessionManager(sessionRepository, cfg.SessionSecret)
 	authService := service.NewAuthService(userRepository, sessionManager)
+	userService := service.NewUserService(userRepository)
 	categoryService := service.NewCategoryService(categoryRepository)
 	equipmentService := service.NewEquipmentService(equipmentRepository)
 	bookingService := service.NewBookingService(pool)
@@ -43,6 +44,7 @@ func main() {
 			pool,
 			sessionManager,
 			userRepository,
+			userService,
 			authService,
 			categoryService,
 			equipmentService,

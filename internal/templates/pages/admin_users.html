@@ -15,6 +15,7 @@
         <th>Email</th>
         <th>Роль</th>
         <th>Создан</th>
+        <th>Действие</th>
       </tr>
     </thead>
     <tbody>
@@ -25,10 +26,19 @@
           <td>{{.Email}}</td>
           <td><span class="badge text-bg-light">{{.Role}}</span></td>
           <td>{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+          <td>
+            <form method="post" action="/admin/users/{{.ID}}/role" class="d-flex gap-2 align-items-center">
+              <select class="form-select form-select-sm" name="role" {{if eq .ID $.User.ID}}disabled{{end}}>
+                <option value="user" {{if eq .Role "user"}}selected{{end}}>user</option>
+                <option value="admin" {{if eq .Role "admin"}}selected{{end}}>admin</option>
+              </select>
+              <button class="btn btn-sm btn-outline-primary" type="submit" {{if eq .ID $.User.ID}}disabled{{end}}>Сохранить</button>
+            </form>
+          </td>
         </tr>
       {{else}}
         <tr>
-          <td colspan="5" class="text-center text-muted py-4">Пользователей пока нет.</td>
+          <td colspan="6" class="text-center text-muted py-4">Пользователей пока нет.</td>
         </tr>
       {{end}}
     </tbody>

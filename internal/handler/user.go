@@ -2,20 +2,24 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
+	"equipment-booking/internal/dto"
 	appmiddleware "equipment-booking/internal/middleware"
 	"equipment-booking/internal/models"
+	"equipment-booking/internal/repository"
+	"equipment-booking/internal/service"
 )
 
-type UserStore interface {
-	appmiddleware.UserGetter
+type UserManager interface {
 	List(ctx context.Context) ([]models.User, error)
+	UpdateRole(ctx context.Context, actor models.User, id int64, input dto.UserRoleRequest) (models.User, error)
 }
 
 type UserHandler struct {
-	users    UserStore
+	users    UserManager
 	renderer *Renderer
 }
 
@@ -27,7 +31,7 @@ type UserResponse struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
-func NewUserHandler(users UserStore, renderer *Renderer) *UserHandler {
+func NewUserHandler(users UserManager, renderer *Renderer) *UserHandler {
 	return &UserHandler{
 		users:    users,
 		renderer: renderer,
@@ -70,6 +74,38 @@ func (h *UserHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *UserHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
+	actor, ok := appmiddleware.CurrentUser(r)
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	id, err := pathID(r, "id")
+	if err != nil {
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/admin/users")
+		return
+	}
+
+	var input dto.UserRoleRequest
+	if err := readJSONOrForm(r, &input); err != nil {
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/users")
+		return
+	}
+
+	user, err := h.users.UpdateRole(r.Context(), actor, id, input)
+	if err != nil {
+		writeUserError(w, r, err)
+		return
+	}
+
+	if wantsJSON(r) {
+		writeJSON(w, http.StatusOK, publicUser(user))
+		return
+	}
+	redirectWithFlash(w, r, "/admin/users", "success", "Роль пользователя обновлена.")
+}
+
 func publicUsers(users []models.User) []UserResponse {
 	result := make([]UserResponse, 0, len(users))
 	for _, user := range users {
@@ -85,5 +121,18 @@ func publicUser(user models.User) UserResponse {
 		Email:     user.Email,
 		Role:      user.Role,
 		CreatedAt: user.CreatedAt,
+	}
+}
+
+func writeUserError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, service.ErrInvalidUserRole):
+		writeErrorOrFlash(w, r, http.StatusBadRequest, err.Error(), "/admin/users")
+	case errors.Is(err, service.ErrCannotChangeOwnRole):
+		writeErrorOrFlash(w, r, http.StatusForbidden, err.Error(), "/admin/users")
+	case errors.Is(err, repository.ErrNotFound):
+		writeErrorOrFlash(w, r, http.StatusNotFound, "not found", "/admin/users")
+	default:
+		writeErrorOrFlash(w, r, http.StatusInternalServerError, "internal server error", "/admin/users")
 	}
 }
