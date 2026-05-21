@@ -133,14 +133,19 @@ func TestTemplatesExecute(t *testing.T) {
 		"admin_bookings.html": {
 			Title: "Все брони",
 			User:  user,
-			Data: []models.Booking{{
-				ID:          1,
-				UserID:      1,
-				EquipmentID: 1,
-				StartTime:   now,
-				EndTime:     now.Add(2 * time.Hour),
-				Status:      models.BookingStatusActive,
-			}},
+			Data: AdminBookingsPageData{
+				Bookings: []models.Booking{{
+					ID:          1,
+					UserID:      1,
+					EquipmentID: 1,
+					StartTime:   now,
+					EndTime:     now.Add(2 * time.Hour),
+					Status:      models.BookingStatusActive,
+				}},
+				Filter: BookingFilterForm{
+					Status: "active",
+				},
+			},
 		},
 		"admin_users.html": {
 			Title: "Пользователи",

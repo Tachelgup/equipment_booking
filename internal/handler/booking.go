@@ -29,6 +29,19 @@ type BookingHandler struct {
 	renderer *Renderer
 }
 
+type AdminBookingsPageData struct {
+	Bookings []models.Booking
+	Filter   BookingFilterForm
+}
+
+type BookingFilterForm struct {
+	UserID      string
+	EquipmentID string
+	Status      string
+	From        string
+	To          string
+}
+
 func NewBookingHandler(bookings BookingService, renderer *Renderer) *BookingHandler {
 	return &BookingHandler{
 		bookings: bookings,
@@ -109,6 +122,14 @@ func (h *BookingHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
+	h.cancel(w, r, "/my/bookings")
+}
+
+func (h *BookingHandler) AdminCancel(w http.ResponseWriter, r *http.Request) {
+	h.cancel(w, r, "/admin/bookings")
+}
+
+func (h *BookingHandler) cancel(w http.ResponseWriter, r *http.Request, fallback string) {
 	user, ok := appmiddleware.CurrentUser(r)
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -117,17 +138,17 @@ func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 
 	id, err := pathID(r, "id")
 	if err != nil {
-		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/my/bookings")
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", fallback)
 		return
 	}
 
 	booking, err := h.bookings.Cancel(r.Context(), id, user)
 	if err != nil {
-		writeBookingError(w, r, err, "/my/bookings")
+		writeBookingError(w, r, err, fallback)
 		return
 	}
 	if !wantsJSON(r) {
-		redirectBackWithFlash(w, r, "/my/bookings", "success", "Бронирование отменено.")
+		redirectBackWithFlash(w, r, fallback, "success", "Бронирование отменено.")
 		return
 	}
 	writeJSON(w, http.StatusOK, booking)
@@ -148,7 +169,10 @@ func (h *BookingHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	if !wantsJSON(r) {
 		h.renderer.Render(w, r, "admin_bookings.html", PageData{
 			Title: "Все брони",
-			Data:  bookings,
+			Data: AdminBookingsPageData{
+				Bookings: bookings,
+				Filter:   bookingFilterFormFromQuery(r),
+			},
 		})
 		return
 	}
@@ -218,6 +242,17 @@ func bookingFilterFromQuery(r *http.Request) (repository.BookingFilter, error) {
 	}
 
 	return filter, nil
+}
+
+func bookingFilterFormFromQuery(r *http.Request) BookingFilterForm {
+	query := r.URL.Query()
+	return BookingFilterForm{
+		UserID:      query.Get("user_id"),
+		EquipmentID: query.Get("equipment_id"),
+		Status:      query.Get("status"),
+		From:        query.Get("from"),
+		To:          query.Get("to"),
+	}
 }
 
 func parseQueryDateTime(value string) (time.Time, error) {

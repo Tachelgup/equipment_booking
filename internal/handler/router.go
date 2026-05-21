@@ -88,6 +88,8 @@ func NewRouter(
 		r.Post("/admin/equipment/{id}/deactivate", equipmentHandler.Deactivate)
 
 		r.Get("/admin/bookings", bookingHandler.AdminList)
+		r.Post("/admin/bookings/{id}/cancel", bookingHandler.AdminCancel)
+		r.Patch("/admin/bookings/{id}/cancel", bookingHandler.AdminCancel)
 		r.Get("/admin/users", userHandler.AdminList)
 		r.Patch("/admin/users/{id}/role", userHandler.UpdateRole)
 		r.Post("/admin/users/{id}/role", userHandler.UpdateRole)

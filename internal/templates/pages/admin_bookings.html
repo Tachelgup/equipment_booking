@@ -7,19 +7,25 @@
 </div>
 
 <form class="row g-2 mb-4" method="get" action="/admin/bookings">
-  <div class="col-md-3">
-    <input class="form-control" name="user_id" placeholder="ID пользователя">
+  <div class="col-md-2">
+    <input class="form-control" name="user_id" placeholder="ID пользователя" value="{{.Data.Filter.UserID}}">
   </div>
-  <div class="col-md-3">
-    <input class="form-control" name="equipment_id" placeholder="ID оборудования">
+  <div class="col-md-2">
+    <input class="form-control" name="equipment_id" placeholder="ID оборудования" value="{{.Data.Filter.EquipmentID}}">
   </div>
-  <div class="col-md-3">
+  <div class="col-md-2">
     <select class="form-select" name="status">
       <option value="">Все статусы</option>
-      <option value="active">active</option>
-      <option value="cancelled">cancelled</option>
-      <option value="completed">completed</option>
+      <option value="active" {{if eq .Data.Filter.Status "active"}}selected{{end}}>active</option>
+      <option value="cancelled" {{if eq .Data.Filter.Status "cancelled"}}selected{{end}}>cancelled</option>
+      <option value="completed" {{if eq .Data.Filter.Status "completed"}}selected{{end}}>completed</option>
     </select>
+  </div>
+  <div class="col-md-2">
+    <input class="form-control" type="date" name="from" value="{{.Data.Filter.From}}">
+  </div>
+  <div class="col-md-2">
+    <input class="form-control" type="date" name="to" value="{{.Data.Filter.To}}">
   </div>
   <div class="col-md-2">
     <button class="btn btn-outline-primary w-100" type="submit">Фильтр</button>
@@ -40,7 +46,7 @@
       </tr>
     </thead>
     <tbody>
-      {{range .Data}}
+      {{range .Data.Bookings}}
         <tr>
           <td>{{.ID}}</td>
           <td>{{.UserID}}</td>
@@ -50,7 +56,7 @@
           <td><span class="badge text-bg-light">{{.Status}}</span></td>
           <td class="text-end">
             {{if eq .Status "active"}}
-              <form method="post" action="/bookings/{{.ID}}/cancel">
+              <form method="post" action="/admin/bookings/{{.ID}}/cancel">
                 <button class="btn btn-sm btn-outline-danger" type="submit">Отменить</button>
               </form>
             {{end}}
