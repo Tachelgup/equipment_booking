@@ -26,10 +26,14 @@ type BookingService interface {
 
 type BookingHandler struct {
 	bookings BookingService
+	renderer *Renderer
 }
 
-func NewBookingHandler(bookings BookingService) *BookingHandler {
-	return &BookingHandler{bookings: bookings}
+func NewBookingHandler(bookings BookingService, renderer *Renderer) *BookingHandler {
+	return &BookingHandler{
+		bookings: bookings,
+		renderer: renderer,
+	}
 }
 
 func (h *BookingHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -50,6 +54,10 @@ func (h *BookingHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeBookingError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/my/bookings", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusCreated, booking)
 }
 
@@ -63,6 +71,13 @@ func (h *BookingHandler) MyBookings(w http.ResponseWriter, r *http.Request) {
 	bookings, err := h.bookings.ListByUser(r.Context(), user.ID)
 	if err != nil {
 		http.Error(w, "failed to list bookings", http.StatusInternalServerError)
+		return
+	}
+	if !wantsJSON(r) {
+		h.renderer.Render(w, r, "my_bookings.html", PageData{
+			Title: "Мои брони",
+			Data:  bookings,
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, bookings)
@@ -84,6 +99,10 @@ func (h *BookingHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	booking, err := h.bookings.GetByID(r.Context(), id, user)
 	if err != nil {
 		writeBookingError(w, err)
+		return
+	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/my/bookings", http.StatusSeeOther)
 		return
 	}
 	writeJSON(w, http.StatusOK, booking)

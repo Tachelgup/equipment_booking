@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="auth-panel mx-auto">
+  <h1 class="h3 mb-3">Регистрация</h1>
+  <form method="post" action="/register" class="vstack gap-3">
+    <div>
+      <label class="form-label" for="name">Имя</label>
+      <input class="form-control" id="name" name="name" type="text" required>
+    </div>
+    <div>
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" id="email" name="email" type="email" required>
+    </div>
+    <div>
+      <label class="form-label" for="password">Пароль</label>
+      <input class="form-control" id="password" name="password" type="password" minlength="8" required>
+    </div>
+    <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+  </form>
+</div>
+{{end}}

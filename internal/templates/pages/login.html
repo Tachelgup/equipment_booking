@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="auth-panel mx-auto">
+  <h1 class="h3 mb-3">Вход</h1>
+  <form method="post" action="/login" class="vstack gap-3">
+    <div>
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" id="email" name="email" type="email" required>
+    </div>
+    <div>
+      <label class="form-label" for="password">Пароль</label>
+      <input class="form-control" id="password" name="password" type="password" required>
+    </div>
+    <button class="btn btn-primary" type="submit">Войти</button>
+  </form>
+</div>
+{{end}}

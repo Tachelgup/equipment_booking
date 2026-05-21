@@ -1,0 +1,113 @@
+package handler
+
+import (
+	"bytes"
+	"html/template"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"equipment-booking/internal/models"
+)
+
+func TestTemplatesParse(t *testing.T) {
+	templatesDir := filepath.Join("..", "templates")
+	layout := filepath.Join(templatesDir, "layouts", "base.html")
+	pages := []string{
+		"home.html",
+		"login.html",
+		"register.html",
+		"equipment_list.html",
+		"equipment_detail.html",
+		"my_bookings.html",
+	}
+
+	for _, page := range pages {
+		t.Run(page, func(t *testing.T) {
+			_, err := template.ParseFiles(layout, filepath.Join(templatesDir, "pages", page))
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestTemplatesExecute(t *testing.T) {
+	now := time.Date(2026, 5, 21, 10, 0, 0, 0, time.UTC)
+	user := models.User{
+		ID:    1,
+		Name:  "Admin",
+		Email: "admin@test.com",
+		Role:  models.RoleAdmin,
+	}
+
+	cases := map[string]PageData{
+		"home.html": {
+			Title: "Главная",
+			User:  user,
+		},
+		"login.html": {
+			Title: "Вход",
+		},
+		"register.html": {
+			Title: "Регистрация",
+		},
+		"equipment_list.html": {
+			Title: "Каталог",
+			Data: []models.Equipment{{
+				ID:              1,
+				Name:            "Lenovo ThinkPad #001",
+				Description:     "Laptop",
+				InventoryNumber: "LT-001",
+				Status:          models.EquipmentStatusAvailable,
+			}},
+		},
+		"equipment_detail.html": {
+			Title: "Lenovo ThinkPad #001",
+			User:  user,
+			Data: models.Equipment{
+				ID:              1,
+				Name:            "Lenovo ThinkPad #001",
+				Description:     "Laptop",
+				InventoryNumber: "LT-001",
+				CategoryID:      1,
+				Status:          models.EquipmentStatusAvailable,
+			},
+		},
+		"my_bookings.html": {
+			Title: "Мои брони",
+			User:  user,
+			Data: []models.Booking{{
+				ID:          1,
+				EquipmentID: 1,
+				StartTime:   now,
+				EndTime:     now.Add(2 * time.Hour),
+				Status:      models.BookingStatusActive,
+			}},
+		},
+	}
+
+	for page, data := range cases {
+		t.Run(page, func(t *testing.T) {
+			tmpl := parseTemplate(t, page)
+			var output bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&output, "base", data); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func parseTemplate(t *testing.T, page string) *template.Template {
+	t.Helper()
+
+	templatesDir := filepath.Join("..", "templates")
+	tmpl, err := template.ParseFiles(
+		filepath.Join(templatesDir, "layouts", "base.html"),
+		filepath.Join(templatesDir, "pages", page),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tmpl
+}

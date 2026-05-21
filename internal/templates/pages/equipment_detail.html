@@ -1,0 +1,44 @@
+{{define "content"}}
+{{$equipment := .Data}}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <a class="small text-decoration-none" href="/equipment">← Назад к каталогу</a>
+    <h1 class="h3 mt-2">{{$equipment.Name}}</h1>
+    <p class="text-muted">{{$equipment.InventoryNumber}}</p>
+    <p>{{$equipment.Description}}</p>
+    <dl class="row">
+      <dt class="col-sm-4">Статус</dt>
+      <dd class="col-sm-8">{{$equipment.Status}}</dd>
+      <dt class="col-sm-4">Категория</dt>
+      <dd class="col-sm-8">{{$equipment.CategoryID}}</dd>
+    </dl>
+  </div>
+  <div class="col-lg-5">
+    {{if .User}}
+      {{if eq $equipment.Status "available"}}
+        <div class="border rounded p-3">
+          <h2 class="h5 mb-3">Создать бронь</h2>
+          <form method="post" action="/bookings" class="vstack gap-3">
+            <input type="hidden" name="equipment_id" value="{{$equipment.ID}}">
+            <div>
+              <label class="form-label" for="start_time">Начало</label>
+              <input class="form-control" id="start_time" name="start_time" type="datetime-local" required>
+            </div>
+            <div>
+              <label class="form-label" for="end_time">Окончание</label>
+              <input class="form-control" id="end_time" name="end_time" type="datetime-local" required>
+            </div>
+            <button class="btn btn-primary" type="submit">Забронировать</button>
+          </form>
+        </div>
+      {{else}}
+        <div class="alert alert-warning">Это оборудование сейчас нельзя забронировать.</div>
+      {{end}}
+    {{else}}
+      <div class="alert alert-info">
+        <a href="/login">Войдите</a>, чтобы создать бронь.
+      </div>
+    {{end}}
+  </div>
+</div>
+{{end}}

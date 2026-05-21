@@ -29,13 +29,23 @@ type SessionCookies interface {
 type AuthHandler struct {
 	authService AuthService
 	sessions    SessionCookies
+	renderer    *Renderer
 }
 
-func NewAuthHandler(authService AuthService, sessions SessionCookies) *AuthHandler {
+func NewAuthHandler(authService AuthService, sessions SessionCookies, renderer *Renderer) *AuthHandler {
 	return &AuthHandler{
 		authService: authService,
 		sessions:    sessions,
+		renderer:    renderer,
 	}
+}
+
+func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
+	h.renderer.Render(w, r, "login.html", PageData{Title: "Вход"})
+}
+
+func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
+	h.renderer.Render(w, r, "register.html", PageData{Title: "Регистрация"})
 }
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {

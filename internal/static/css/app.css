@@ -1,0 +1,11 @@
+body {
+  background: #f7f8fa;
+}
+
+.auth-panel {
+  max-width: 420px;
+}
+
+.card {
+  border-radius: 8px;
+}

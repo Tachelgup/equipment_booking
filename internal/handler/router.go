@@ -28,6 +28,7 @@ func NewRouter(
 	categoryService CategoryService,
 	equipmentService EquipmentService,
 	bookingService BookingService,
+	renderer *Renderer,
 ) http.Handler {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.RequestID)
@@ -37,12 +38,16 @@ func NewRouter(
 	r.Use(chimiddleware.Timeout(60 * time.Second))
 	r.Use(appmiddleware.LoadUser(sessions, users))
 
-	authHandler := NewAuthHandler(authService, sessions)
+	authHandler := NewAuthHandler(authService, sessions, renderer)
 	categoryHandler := NewCategoryHandler(categoryService)
-	equipmentHandler := NewEquipmentHandler(equipmentService)
-	bookingHandler := NewBookingHandler(bookingService)
+	equipmentHandler := NewEquipmentHandler(equipmentService, renderer)
+	bookingHandler := NewBookingHandler(bookingService, renderer)
 
-	r.Get("/", Home)
+	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/static"))))
+
+	r.Get("/", Home(renderer))
+	r.Get("/login", authHandler.LoginPage)
+	r.Get("/register", authHandler.RegisterPage)
 	r.Get("/health", Health(db))
 	r.Post("/register", authHandler.Register)
 	r.Post("/login", authHandler.Login)
@@ -58,6 +63,7 @@ func NewRouter(
 		r.Post("/bookings", bookingHandler.Create)
 		r.Get("/my/bookings", bookingHandler.MyBookings)
 		r.Get("/bookings/{id}", bookingHandler.GetByID)
+		r.Post("/bookings/{id}/cancel", bookingHandler.Cancel)
 		r.Patch("/bookings/{id}/cancel", bookingHandler.Cancel)
 	})
 
@@ -78,8 +84,10 @@ func NewRouter(
 	return r
 }
 
-func Home(w http.ResponseWriter, r *http.Request) {
-	_, _ = w.Write([]byte("Equipment booking service"))
+func Home(renderer *Renderer) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		renderer.Render(w, r, "home.html", PageData{Title: "Главная"})
+	}
 }
 
 func Health(db Pinger) http.HandlerFunc {

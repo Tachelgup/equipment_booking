@@ -19,6 +19,8 @@ COPY --from=builder /bin/migrate /app/migrate
 COPY --from=builder /bin/seed /app/seed
 COPY migrations /app/migrations
 COPY seed /app/seed-data
+COPY internal/templates /app/internal/templates
+COPY internal/static /app/internal/static
 
 EXPOSE 8080
 

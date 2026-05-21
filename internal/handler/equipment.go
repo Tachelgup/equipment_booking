@@ -86,10 +86,14 @@ func (h *CategoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 type EquipmentHandler struct {
 	equipment EquipmentService
+	renderer  *Renderer
 }
 
-func NewEquipmentHandler(equipment EquipmentService) *EquipmentHandler {
-	return &EquipmentHandler{equipment: equipment}
+func NewEquipmentHandler(equipment EquipmentService, renderer *Renderer) *EquipmentHandler {
+	return &EquipmentHandler{
+		equipment: equipment,
+		renderer:  renderer,
+	}
 }
 
 func (h *EquipmentHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -102,6 +106,13 @@ func (h *EquipmentHandler) List(w http.ResponseWriter, r *http.Request) {
 	equipmentList, err := h.equipment.List(r.Context(), filter)
 	if err != nil {
 		http.Error(w, "failed to list equipment", http.StatusInternalServerError)
+		return
+	}
+	if !wantsJSON(r) {
+		h.renderer.Render(w, r, "equipment_list.html", PageData{
+			Title: "Каталог",
+			Data:  equipmentList,
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, equipmentList)
@@ -117,6 +128,13 @@ func (h *EquipmentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	equipment, err := h.equipment.GetByID(r.Context(), id)
 	if err != nil {
 		writeEquipmentError(w, err)
+		return
+	}
+	if !wantsJSON(r) {
+		h.renderer.Render(w, r, "equipment_detail.html", PageData{
+			Title: equipment.Name,
+			Data:  equipment,
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)

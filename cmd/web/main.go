@@ -35,6 +35,7 @@ func main() {
 	categoryService := service.NewCategoryService(categoryRepository)
 	equipmentService := service.NewEquipmentService(equipmentRepository)
 	bookingService := service.NewBookingService(pool)
+	renderer := handler.NewRenderer("internal/templates")
 
 	server := &http.Server{
 		Addr: cfg.Address(),
@@ -46,6 +47,7 @@ func main() {
 			categoryService,
 			equipmentService,
 			bookingService,
+			renderer,
 		),
 	}
 

@@ -1,0 +1,47 @@
+{{define "content"}}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Каталог оборудования</h1>
+    <p class="text-muted mb-0">Выберите экземпляр и откройте карточку для бронирования.</p>
+  </div>
+</div>
+
+<form class="row g-2 mb-4" method="get" action="/equipment">
+  <div class="col-md-5">
+    <input class="form-control" name="q" placeholder="Поиск по названию или инвентарному номеру">
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="status">
+      <option value="">Все статусы</option>
+      <option value="available">available</option>
+      <option value="maintenance">maintenance</option>
+      <option value="inactive">inactive</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-outline-primary w-100" type="submit">Найти</button>
+  </div>
+</form>
+
+<div class="row g-3">
+  {{range .Data}}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between gap-2">
+            <h2 class="h5">{{.Name}}</h2>
+            <span class="badge text-bg-light">{{.Status}}</span>
+          </div>
+          <p class="text-muted small mb-2">{{.InventoryNumber}}</p>
+          <p class="mb-3">{{.Description}}</p>
+          <a class="btn btn-sm btn-primary" href="/equipment/{{.ID}}">Открыть</a>
+        </div>
+      </div>
+    </div>
+  {{else}}
+    <div class="col-12">
+      <div class="alert alert-secondary">Оборудование не найдено.</div>
+    </div>
+  {{end}}
+</div>
+{{end}}
