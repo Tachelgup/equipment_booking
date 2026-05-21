@@ -62,41 +62,57 @@ func (r *BookingRepository) GetByID(ctx context.Context, id int64) (models.Booki
 	return scanBooking(r.db.QueryRow(ctx, query, id))
 }
 
-func (r *BookingRepository) ListByUser(ctx context.Context, userID int64) ([]models.Booking, error) {
-	return r.ListAll(ctx, BookingFilter{UserID: &userID})
+func (r *BookingRepository) ListByUser(ctx context.Context, userID int64, filter BookingFilter) ([]models.Booking, error) {
+	filter.UserID = &userID
+	return r.ListAll(ctx, filter)
 }
 
 func (r *BookingRepository) ListAll(ctx context.Context, filter BookingFilter) ([]models.Booking, error) {
 	query := strings.Builder{}
 	query.WriteString(`
-		SELECT id, user_id, equipment_id, start_time, end_time, status, created_at, updated_at, cancelled_at
-		FROM bookings
+		SELECT
+			b.id,
+			b.user_id,
+			b.equipment_id,
+			b.start_time,
+			b.end_time,
+			b.status,
+			b.created_at,
+			b.updated_at,
+			b.cancelled_at,
+			u.name,
+			u.email,
+			e.name,
+			e.inventory_number
+		FROM bookings b
+		JOIN users u ON u.id = b.user_id
+		JOIN equipment e ON e.id = b.equipment_id
 		WHERE 1 = 1
 	`)
 
 	args := make([]any, 0)
 	if filter.UserID != nil {
 		args = append(args, *filter.UserID)
-		query.WriteString(fmt.Sprintf(" AND user_id = $%d", len(args)))
+		query.WriteString(fmt.Sprintf(" AND b.user_id = $%d", len(args)))
 	}
 	if filter.EquipmentID != nil {
 		args = append(args, *filter.EquipmentID)
-		query.WriteString(fmt.Sprintf(" AND equipment_id = $%d", len(args)))
+		query.WriteString(fmt.Sprintf(" AND b.equipment_id = $%d", len(args)))
 	}
 	if filter.Status != nil {
 		args = append(args, *filter.Status)
-		query.WriteString(fmt.Sprintf(" AND status = $%d", len(args)))
+		query.WriteString(fmt.Sprintf(" AND b.status = $%d", len(args)))
 	}
 	if filter.From != nil {
 		args = append(args, *filter.From)
-		query.WriteString(fmt.Sprintf(" AND start_time >= $%d", len(args)))
+		query.WriteString(fmt.Sprintf(" AND b.start_time >= $%d", len(args)))
 	}
 	if filter.To != nil {
 		args = append(args, *filter.To)
-		query.WriteString(fmt.Sprintf(" AND end_time <= $%d", len(args)))
+		query.WriteString(fmt.Sprintf(" AND b.end_time <= $%d", len(args)))
 	}
 
-	query.WriteString(" ORDER BY start_time DESC, id DESC")
+	query.WriteString(" ORDER BY b.start_time DESC, b.id DESC")
 	if filter.Limit > 0 {
 		args = append(args, filter.Limit)
 		query.WriteString(fmt.Sprintf(" LIMIT $%d", len(args)))
@@ -114,7 +130,7 @@ func (r *BookingRepository) ListAll(ctx context.Context, filter BookingFilter) (
 
 	bookings := make([]models.Booking, 0)
 	for rows.Next() {
-		booking, err := scanBooking(rows)
+		booking, err := scanBookingWithDetails(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -189,6 +205,36 @@ func scanBooking(row scanner) (models.Booking, error) {
 		&booking.CreatedAt,
 		&booking.UpdatedAt,
 		&cancelledAt,
+	)
+	if err != nil {
+		return models.Booking{}, mapError(err)
+	}
+
+	if cancelledAt.Valid {
+		booking.CancelledAt = &cancelledAt.Time
+	}
+
+	return booking, nil
+}
+
+func scanBookingWithDetails(row scanner) (models.Booking, error) {
+	var booking models.Booking
+	var cancelledAt sql.NullTime
+
+	err := row.Scan(
+		&booking.ID,
+		&booking.UserID,
+		&booking.EquipmentID,
+		&booking.StartTime,
+		&booking.EndTime,
+		&booking.Status,
+		&booking.CreatedAt,
+		&booking.UpdatedAt,
+		&cancelledAt,
+		&booking.UserName,
+		&booking.UserEmail,
+		&booking.EquipmentName,
+		&booking.EquipmentInventoryNumber,
 	)
 	if err != nil {
 		return models.Booking{}, mapError(err)

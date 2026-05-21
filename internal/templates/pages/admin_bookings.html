@@ -37,8 +37,8 @@
     <thead>
       <tr>
         <th>ID</th>
-        <th>User</th>
-        <th>Equipment</th>
+        <th>Пользователь</th>
+        <th>Оборудование</th>
         <th>Начало</th>
         <th>Окончание</th>
         <th>Статус</th>
@@ -49,8 +49,14 @@
       {{range .Data.Bookings}}
         <tr>
           <td>{{.ID}}</td>
-          <td>{{.UserID}}</td>
-          <td>{{.EquipmentID}}</td>
+          <td>
+            <div>{{.UserName}}</div>
+            <div class="small text-muted">{{.UserEmail}}</div>
+          </td>
+          <td>
+            <div>{{.EquipmentName}}</div>
+            <div class="small text-muted">{{.EquipmentInventoryNumber}}</div>
+          </td>
           <td>{{.StartTime.Format "2006-01-02 15:04"}}</td>
           <td>{{.EndTime.Format "2006-01-02 15:04"}}</td>
           <td><span class="badge text-bg-light">{{.Status}}</span></td>
@@ -70,4 +76,26 @@
     </tbody>
   </table>
 </div>
+
+{{if or .Data.Pagination.HasPrev .Data.Pagination.HasNext}}
+  <nav class="mt-3" aria-label="Пагинация броней">
+    <ul class="pagination justify-content-end mb-0">
+      <li class="page-item {{if not .Data.Pagination.HasPrev}}disabled{{end}}">
+        {{if .Data.Pagination.HasPrev}}
+          <a class="page-link" href="{{.Data.Pagination.PrevURL}}">Назад</a>
+        {{else}}
+          <span class="page-link">Назад</span>
+        {{end}}
+      </li>
+      <li class="page-item disabled"><span class="page-link">Страница {{.Data.Pagination.Page}}</span></li>
+      <li class="page-item {{if not .Data.Pagination.HasNext}}disabled{{end}}">
+        {{if .Data.Pagination.HasNext}}
+          <a class="page-link" href="{{.Data.Pagination.NextURL}}">Вперед</a>
+        {{else}}
+          <span class="page-link">Вперед</span>
+        {{end}}
+      </li>
+    </ul>
+  </nav>
+{{end}}
 {{end}}

@@ -103,8 +103,9 @@ func (s *BookingService) Create(ctx context.Context, userID int64, input dto.Boo
 	return booking, nil
 }
 
-func (s *BookingService) ListByUser(ctx context.Context, userID int64) ([]models.Booking, error) {
-	return repository.NewBookingRepository(s.db).ListByUser(ctx, userID)
+func (s *BookingService) ListByUser(ctx context.Context, userID int64, filter repository.BookingFilter) ([]models.Booking, error) {
+	filter = normalizeBookingFilter(filter)
+	return repository.NewBookingRepository(s.db).ListByUser(ctx, userID, filter)
 }
 
 func (s *BookingService) ListAll(ctx context.Context, filter repository.BookingFilter) ([]models.Booking, error) {

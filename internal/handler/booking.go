@@ -18,20 +18,31 @@ import (
 
 type BookingService interface {
 	Create(ctx context.Context, userID int64, input dto.BookingRequest) (models.Booking, error)
-	ListByUser(ctx context.Context, userID int64) ([]models.Booking, error)
+	ListByUser(ctx context.Context, userID int64, filter repository.BookingFilter) ([]models.Booking, error)
 	ListAll(ctx context.Context, filter repository.BookingFilter) ([]models.Booking, error)
 	GetByID(ctx context.Context, id int64, actor models.User) (models.Booking, error)
 	Cancel(ctx context.Context, id int64, actor models.User) (models.Booking, error)
 }
+
+const (
+	defaultBookingPageSize = 10
+	maxBookingPageSize     = 100
+)
 
 type BookingHandler struct {
 	bookings BookingService
 	renderer *Renderer
 }
 
+type MyBookingsPageData struct {
+	Bookings   []models.Booking
+	Pagination BookingPagination
+}
+
 type AdminBookingsPageData struct {
-	Bookings []models.Booking
-	Filter   BookingFilterForm
+	Bookings   []models.Booking
+	Filter     BookingFilterForm
+	Pagination BookingPagination
 }
 
 type BookingFilterForm struct {
@@ -40,6 +51,15 @@ type BookingFilterForm struct {
 	Status      string
 	From        string
 	To          string
+}
+
+type BookingPagination struct {
+	Page    int
+	Limit   int
+	HasPrev bool
+	HasNext bool
+	PrevURL string
+	NextURL string
 }
 
 func NewBookingHandler(bookings BookingService, renderer *Renderer) *BookingHandler {
@@ -81,15 +101,25 @@ func (h *BookingHandler) MyBookings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bookings, err := h.bookings.ListByUser(r.Context(), user.ID)
+	filter := repository.BookingFilter{}
+	pagination := bookingPaginationFromQuery(r)
+	if !wantsJSON(r) {
+		applyBookingPagination(&filter, pagination)
+	}
+
+	bookings, err := h.bookings.ListByUser(r.Context(), user.ID, filter)
 	if err != nil {
 		http.Error(w, "failed to list bookings", http.StatusInternalServerError)
 		return
 	}
 	if !wantsJSON(r) {
+		bookings, pagination = finalizeBookingPagination(r, bookings, pagination)
 		h.renderer.Render(w, r, "my_bookings.html", PageData{
 			Title: "Мои брони",
-			Data:  bookings,
+			Data: MyBookingsPageData{
+				Bookings:   bookings,
+				Pagination: pagination,
+			},
 		})
 		return
 	}
@@ -161,17 +191,24 @@ func (h *BookingHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	pagination := bookingPaginationFromQuery(r)
+	if !wantsJSON(r) {
+		applyBookingPagination(&filter, pagination)
+	}
+
 	bookings, err := h.bookings.ListAll(r.Context(), filter)
 	if err != nil {
 		http.Error(w, "failed to list bookings", http.StatusInternalServerError)
 		return
 	}
 	if !wantsJSON(r) {
+		bookings, pagination = finalizeBookingPagination(r, bookings, pagination)
 		h.renderer.Render(w, r, "admin_bookings.html", PageData{
 			Title: "Все брони",
 			Data: AdminBookingsPageData{
-				Bookings: bookings,
-				Filter:   bookingFilterFormFromQuery(r),
+				Bookings:   bookings,
+				Filter:     bookingFilterFormFromQuery(r),
+				Pagination: pagination,
 			},
 		})
 		return
@@ -238,6 +275,9 @@ func bookingFilterFromQuery(r *http.Request) (repository.BookingFilter, error) {
 		if err != nil {
 			return repository.BookingFilter{}, err
 		}
+		if isDateOnly(value) {
+			to = to.Add(24 * time.Hour)
+		}
 		filter.To = &to
 	}
 
@@ -253,6 +293,62 @@ func bookingFilterFormFromQuery(r *http.Request) BookingFilterForm {
 		From:        query.Get("from"),
 		To:          query.Get("to"),
 	}
+}
+
+func bookingPaginationFromQuery(r *http.Request) BookingPagination {
+	query := r.URL.Query()
+	limit := parseIntOrDefault(query.Get("limit"), defaultBookingPageSize)
+	if limit <= 0 {
+		limit = defaultBookingPageSize
+	}
+	if limit > maxBookingPageSize {
+		limit = maxBookingPageSize
+	}
+
+	page := parseIntOrDefault(query.Get("page"), 1)
+	if page <= 0 {
+		page = 1
+	}
+
+	return BookingPagination{
+		Page:  page,
+		Limit: limit,
+	}
+}
+
+func applyBookingPagination(filter *repository.BookingFilter, pagination BookingPagination) {
+	filter.Limit = pagination.Limit + 1
+	filter.Offset = (pagination.Page - 1) * pagination.Limit
+}
+
+func finalizeBookingPagination(r *http.Request, bookings []models.Booking, pagination BookingPagination) ([]models.Booking, BookingPagination) {
+	if len(bookings) > pagination.Limit {
+		pagination.HasNext = true
+		bookings = bookings[:pagination.Limit]
+	}
+
+	if pagination.Page > 1 {
+		pagination.HasPrev = true
+		pagination.PrevURL = bookingPageURL(r, pagination.Page-1, pagination.Limit)
+	}
+	if pagination.HasNext {
+		pagination.NextURL = bookingPageURL(r, pagination.Page+1, pagination.Limit)
+	}
+
+	return bookings, pagination
+}
+
+func bookingPageURL(r *http.Request, page, limit int) string {
+	query := r.URL.Query()
+	query.Set("page", strconv.Itoa(page))
+	query.Set("limit", strconv.Itoa(limit))
+	query.Del("offset")
+	return r.URL.Path + "?" + query.Encode()
+}
+
+func isDateOnly(value string) bool {
+	_, err := time.Parse("2006-01-02", value)
+	return err == nil
 }
 
 func parseQueryDateTime(value string) (time.Time, error) {

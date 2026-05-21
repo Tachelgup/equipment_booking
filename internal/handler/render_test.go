@@ -82,13 +82,21 @@ func TestTemplatesExecute(t *testing.T) {
 		"my_bookings.html": {
 			Title: "Мои брони",
 			User:  user,
-			Data: []models.Booking{{
-				ID:          1,
-				EquipmentID: 1,
-				StartTime:   now,
-				EndTime:     now.Add(2 * time.Hour),
-				Status:      models.BookingStatusActive,
-			}},
+			Data: MyBookingsPageData{
+				Bookings: []models.Booking{{
+					ID:                       1,
+					EquipmentID:              1,
+					EquipmentName:            "Lenovo ThinkPad #001",
+					EquipmentInventoryNumber: "LT-001",
+					StartTime:                now,
+					EndTime:                  now.Add(2 * time.Hour),
+					Status:                   models.BookingStatusActive,
+				}},
+				Pagination: BookingPagination{
+					Page:  1,
+					Limit: 10,
+				},
+			},
 		},
 		"profile.html": {
 			Title: "Профиль",
@@ -135,15 +143,23 @@ func TestTemplatesExecute(t *testing.T) {
 			User:  user,
 			Data: AdminBookingsPageData{
 				Bookings: []models.Booking{{
-					ID:          1,
-					UserID:      1,
-					EquipmentID: 1,
-					StartTime:   now,
-					EndTime:     now.Add(2 * time.Hour),
-					Status:      models.BookingStatusActive,
+					ID:                       1,
+					UserID:                   1,
+					UserName:                 "Admin",
+					UserEmail:                "admin@test.com",
+					EquipmentID:              1,
+					EquipmentName:            "Lenovo ThinkPad #001",
+					EquipmentInventoryNumber: "LT-001",
+					StartTime:                now,
+					EndTime:                  now.Add(2 * time.Hour),
+					Status:                   models.BookingStatusActive,
 				}},
 				Filter: BookingFilterForm{
 					Status: "active",
+				},
+				Pagination: BookingPagination{
+					Page:  1,
+					Limit: 10,
 				},
 			},
 		},
