@@ -61,7 +61,7 @@ func (h *CategoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Категория создана.")
 		return
 	}
 	writeJSON(w, http.StatusCreated, category)
@@ -86,7 +86,7 @@ func (h *CategoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Категория обновлена.")
 		return
 	}
 	writeJSON(w, http.StatusOK, category)
@@ -234,7 +234,7 @@ func (h *EquipmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Оборудование создано.")
 		return
 	}
 	writeJSON(w, http.StatusCreated, equipment)
@@ -259,7 +259,7 @@ func (h *EquipmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Оборудование обновлено.")
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)
@@ -284,7 +284,7 @@ func (h *EquipmentHandler) ChangeStatus(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Статус оборудования обновлен.")
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)
@@ -303,7 +303,7 @@ func (h *EquipmentHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/admin/equipment", "success", "Оборудование деактивировано.")
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)

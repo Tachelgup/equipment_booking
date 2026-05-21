@@ -44,6 +44,12 @@
   </nav>
 
   <main class="container py-4">
+    {{if .Flash}}
+      <div class="alert alert-{{.Flash.Level}} alert-dismissible fade show" role="alert">
+        {{.Flash.Message}}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {{end}}
     {{template "content" .}}
   </main>
 

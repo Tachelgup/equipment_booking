@@ -55,7 +55,7 @@ func (h *BookingHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		http.Redirect(w, r, "/my/bookings", http.StatusSeeOther)
+		redirectWithFlash(w, r, "/my/bookings", "success", "Бронирование создано.")
 		return
 	}
 	writeJSON(w, http.StatusCreated, booking)
@@ -127,7 +127,7 @@ func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !wantsJSON(r) {
-		redirectBack(w, r, "/my/bookings")
+		redirectBackWithFlash(w, r, "/my/bookings", "success", "Бронирование отменено.")
 		return
 	}
 	writeJSON(w, http.StatusOK, booking)
@@ -259,12 +259,4 @@ func writeBookingError(w http.ResponseWriter, err error) {
 	default:
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
-}
-
-func redirectBack(w http.ResponseWriter, r *http.Request, fallback string) {
-	target := r.Header.Get("Referer")
-	if target == "" {
-		target = fallback
-	}
-	http.Redirect(w, r, target, http.StatusSeeOther)
 }

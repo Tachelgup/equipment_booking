@@ -96,7 +96,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	redirectWithFlash(w, r, "/", "success", "Вы вышли из аккаунта.")
 }
 
 func readRequest(r *http.Request, dst any) error {
@@ -132,7 +132,13 @@ func writeAuthSuccess(w http.ResponseWriter, r *http.Request, user models.User, 
 		return
 	}
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	message := "Готово."
+	if status == http.StatusCreated {
+		message = "Аккаунт создан, вы вошли в систему."
+	} else {
+		message = "Вы вошли в систему."
+	}
+	redirectWithFlash(w, r, "/", "success", message)
 }
 
 func writeAuthError(w http.ResponseWriter, err error) {

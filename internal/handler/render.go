@@ -19,6 +19,7 @@ func NewRenderer(templatesDir string) *Renderer {
 type PageData struct {
 	Title string
 	User  any
+	Flash *FlashMessage
 	Data  any
 }
 
@@ -26,6 +27,7 @@ func (r *Renderer) Render(w http.ResponseWriter, req *http.Request, page string,
 	if user, ok := appmiddleware.CurrentUser(req); ok {
 		data.User = user
 	}
+	data.Flash = popFlash(w, req)
 
 	files := []string{
 		filepath.Join(r.templatesDir, "layouts", "base.html"),
