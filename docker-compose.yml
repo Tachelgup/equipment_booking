@@ -29,6 +29,22 @@ services:
         condition: service_healthy
     restart: "no"
 
+  seed:
+    build: .
+    command: ["/app/seed"]
+    working_dir: /app
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: equipment_booking
+      SEED_PATH: /app/seed-data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   app:
     build: .
     environment:
@@ -45,6 +61,8 @@ services:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      seed:
         condition: service_completed_successfully
 
 volumes:
