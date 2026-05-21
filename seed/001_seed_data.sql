@@ -2,7 +2,7 @@ INSERT INTO users (name, email, password_hash, role)
 VALUES (
     'Admin',
     'admin@test.com',
-    '$2a$10$7EqJtq98hPqEX7fNZaFWoOhi9fcTRmhd3JHks/VOJz76jX7S7Dnsa',
+    '$2a$10$adH8he1HwSPbLDSa3AifNe.CVAa1Qu2Rmz0iPLk34z9UbSI.DMnpS',
     'admin'
 )
 ON CONFLICT (email) DO NOTHING;

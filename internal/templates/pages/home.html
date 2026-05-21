@@ -1,21 +1,26 @@
 {{define "content"}}
-<div class="row align-items-center g-4 py-4">
-  <div class="col-lg-7">
-    <h1 class="display-6 fw-semibold">Бронирование оборудования</h1>
-    <p class="lead text-muted">Каталог техники, проверка доступности и бронирование без подтверждения администратора.</p>
-    <div class="d-flex gap-2">
+<div class="hero-shell">
+  <div class="hero-copy">
+    <div class="small text-uppercase text-muted fw-semibold mb-2">Equipment Booking</div>
+    <h1 class="display-6 fw-semibold mb-3">Бронирование оборудования</h1>
+    <p class="lead text-muted mb-4">Каталог техники, проверка доступности и бронирование без подтверждения администратора.</p>
+    <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-primary" href="/equipment">Открыть каталог</a>
       {{if not .User}}<a class="btn btn-outline-secondary" href="/login">Войти</a>{{end}}
     </div>
   </div>
-  <div class="col-lg-5">
-    <div class="border rounded p-3 bg-light">
-      <div class="small text-uppercase text-muted mb-2">MVP</div>
-      <ul class="mb-0">
-        <li>Каталог оборудования</li>
-        <li>Регистрация и вход</li>
-        <li>Создание и отмена брони</li>
-      </ul>
+  <div class="hero-panel">
+    <div class="quick-stat">
+      <strong>Каталог</strong>
+      <span class="text-muted">оборудование, статусы и инвентарные номера</span>
+    </div>
+    <div class="quick-stat">
+      <strong>Брони</strong>
+      <span class="text-muted">проверка пересечений и отмена активных заявок</span>
+    </div>
+    <div class="quick-stat">
+      <strong>Админка</strong>
+      <span class="text-muted">категории, пользователи, роли и все бронирования</span>
     </div>
   </div>
 </div>

@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$data := .Data}}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-heading d-flex justify-content-between align-items-center">
   <div>
     <h1 class="h3 mb-1">Оборудование</h1>
     <p class="text-muted mb-0">Создание, редактирование и смена статуса экземпляров.</p>
@@ -10,7 +10,7 @@
 
 <div class="row g-4 mb-4">
   <div class="col-lg-7">
-    <div class="border rounded bg-white p-3">
+    <div class="surface">
       <h2 class="h5 mb-3">Новое оборудование</h2>
       <form method="post" action="/admin/equipment" class="row g-3">
         <div class="col-md-6">
@@ -48,7 +48,7 @@
     </div>
   </div>
   <div class="col-lg-5">
-    <div class="border rounded bg-white p-3">
+    <div class="surface">
       <h2 class="h5 mb-3">Новая категория</h2>
       <form method="post" action="/admin/categories" class="vstack gap-3">
         <div>
@@ -65,7 +65,7 @@
   </div>
 </div>
 
-<div class="table-responsive bg-white border rounded">
+<div class="table-responsive table-shell">
   <table class="table align-middle mb-0">
     <thead>
       <tr>

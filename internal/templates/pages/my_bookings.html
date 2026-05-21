@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-heading d-flex justify-content-between align-items-center">
   <div>
     <h1 class="h3 mb-1">Мои брони</h1>
     <p class="text-muted mb-0">Активные, отмененные и завершенные бронирования.</p>
@@ -7,7 +7,7 @@
   <a class="btn btn-outline-primary" href="/equipment">Каталог</a>
 </div>
 
-<div class="table-responsive bg-white border rounded">
+<div class="table-responsive table-shell">
   <table class="table align-middle mb-0">
     <thead>
       <tr>
@@ -28,7 +28,7 @@
           <td><span class="text-muted">{{.EquipmentInventoryNumber}}</span></td>
           <td>{{.StartTime.Format "2006-01-02 15:04"}}</td>
           <td>{{.EndTime.Format "2006-01-02 15:04"}}</td>
-          <td><span class="badge text-bg-light">{{.Status}}</span></td>
+          <td><span class="status-badge status-{{.Status}}">{{.Status}}</span></td>
           <td class="text-end">
             {{if eq .Status "active"}}
               <form method="post" action="/bookings/{{.ID}}/cancel">

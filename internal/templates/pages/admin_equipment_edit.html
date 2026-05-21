@@ -1,12 +1,12 @@
 {{define "content"}}
 {{$data := .Data}}
 {{$equipment := $data.Equipment}}
-<div class="mb-3">
+<div class="page-heading">
   <a class="small text-decoration-none" href="/admin/equipment">← Назад к управлению</a>
   <h1 class="h3 mt-2">Редактирование оборудования</h1>
 </div>
 
-<div class="border rounded bg-white p-3">
+<div class="surface">
   <form method="post" action="/admin/equipment/{{$equipment.ID}}/update" class="row g-3">
     <div class="col-md-6">
       <label class="form-label" for="name">Название</label>

@@ -1,12 +1,12 @@
 {{define "content"}}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="page-heading d-flex justify-content-between align-items-center">
   <div>
     <h1 class="h3 mb-1">Каталог оборудования</h1>
     <p class="text-muted mb-0">Выберите экземпляр и откройте карточку для бронирования.</p>
   </div>
 </div>
 
-<form class="row g-2 mb-4" method="get" action="/equipment">
+<form class="filter-surface row g-2 mb-4" method="get" action="/equipment">
   <div class="col-md-5">
     <input class="form-control" name="q" placeholder="Поиск по названию или инвентарному номеру">
   </div>
@@ -26,11 +26,11 @@
 <div class="row g-3">
   {{range .Data}}
     <div class="col-md-6 col-xl-4">
-      <div class="card h-100">
+      <div class="card equipment-card">
         <div class="card-body">
           <div class="d-flex justify-content-between gap-2">
             <h2 class="h5">{{.Name}}</h2>
-            <span class="badge text-bg-light">{{.Status}}</span>
+            <span class="status-badge status-{{.Status}}">{{.Status}}</span>
           </div>
           <p class="text-muted small mb-2">{{.InventoryNumber}}</p>
           <p class="mb-3">{{.Description}}</p>
