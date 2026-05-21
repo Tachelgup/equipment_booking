@@ -27,6 +27,7 @@ func NewRouter(
 	authService AuthService,
 	categoryService CategoryService,
 	equipmentService EquipmentService,
+	bookingService BookingService,
 ) http.Handler {
 	r := chi.NewRouter()
 	r.Use(chimiddleware.RequestID)
@@ -39,6 +40,7 @@ func NewRouter(
 	authHandler := NewAuthHandler(authService, sessions)
 	categoryHandler := NewCategoryHandler(categoryService)
 	equipmentHandler := NewEquipmentHandler(equipmentService)
+	bookingHandler := NewBookingHandler(bookingService)
 
 	r.Get("/", Home)
 	r.Get("/health", Health(db))
@@ -51,6 +53,15 @@ func NewRouter(
 	r.Get("/equipment/{id}", equipmentHandler.GetByID)
 
 	r.Group(func(r chi.Router) {
+		r.Use(appmiddleware.RequireUser)
+
+		r.Post("/bookings", bookingHandler.Create)
+		r.Get("/my/bookings", bookingHandler.MyBookings)
+		r.Get("/bookings/{id}", bookingHandler.GetByID)
+		r.Patch("/bookings/{id}/cancel", bookingHandler.Cancel)
+	})
+
+	r.Group(func(r chi.Router) {
 		r.Use(appmiddleware.RequireAdmin)
 
 		r.Post("/admin/categories", categoryHandler.Create)
@@ -60,6 +71,8 @@ func NewRouter(
 		r.Put("/admin/equipment/{id}", equipmentHandler.Update)
 		r.Patch("/admin/equipment/{id}/status", equipmentHandler.ChangeStatus)
 		r.Patch("/admin/equipment/{id}/deactivate", equipmentHandler.Deactivate)
+
+		r.Get("/admin/bookings", bookingHandler.AdminList)
 	})
 
 	return r

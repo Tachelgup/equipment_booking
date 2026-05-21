@@ -34,6 +34,7 @@ func main() {
 	authService := service.NewAuthService(userRepository, sessionManager)
 	categoryService := service.NewCategoryService(categoryRepository)
 	equipmentService := service.NewEquipmentService(equipmentRepository)
+	bookingService := service.NewBookingService(pool)
 
 	server := &http.Server{
 		Addr: cfg.Address(),
@@ -44,6 +45,7 @@ func main() {
 			authService,
 			categoryService,
 			equipmentService,
+			bookingService,
 		),
 	}
 
