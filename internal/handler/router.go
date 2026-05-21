@@ -23,7 +23,7 @@ type SessionManager interface {
 func NewRouter(
 	db Pinger,
 	sessions SessionManager,
-	users appmiddleware.UserGetter,
+	users UserStore,
 	authService AuthService,
 	categoryService CategoryService,
 	equipmentService EquipmentService,
@@ -40,8 +40,9 @@ func NewRouter(
 
 	authHandler := NewAuthHandler(authService, sessions, renderer)
 	categoryHandler := NewCategoryHandler(categoryService)
-	equipmentHandler := NewEquipmentHandler(equipmentService, renderer)
+	equipmentHandler := NewEquipmentHandler(equipmentService, categoryService, renderer)
 	bookingHandler := NewBookingHandler(bookingService, renderer)
+	userHandler := NewUserHandler(users, renderer)
 
 	r.Handle("/static/*", http.StripPrefix("/static/", http.FileServer(http.Dir("internal/static"))))
 
@@ -60,6 +61,7 @@ func NewRouter(
 	r.Group(func(r chi.Router) {
 		r.Use(appmiddleware.RequireUser)
 
+		r.Get("/profile", userHandler.Profile)
 		r.Post("/bookings", bookingHandler.Create)
 		r.Get("/my/bookings", bookingHandler.MyBookings)
 		r.Get("/bookings/{id}", bookingHandler.GetByID)
@@ -72,13 +74,20 @@ func NewRouter(
 
 		r.Post("/admin/categories", categoryHandler.Create)
 		r.Put("/admin/categories/{id}", categoryHandler.Update)
+		r.Post("/admin/categories/{id}/update", categoryHandler.Update)
 
+		r.Get("/admin/equipment", equipmentHandler.AdminList)
 		r.Post("/admin/equipment", equipmentHandler.Create)
+		r.Get("/admin/equipment/{id}/edit", equipmentHandler.EditPage)
 		r.Put("/admin/equipment/{id}", equipmentHandler.Update)
+		r.Post("/admin/equipment/{id}/update", equipmentHandler.Update)
 		r.Patch("/admin/equipment/{id}/status", equipmentHandler.ChangeStatus)
+		r.Post("/admin/equipment/{id}/status", equipmentHandler.ChangeStatus)
 		r.Patch("/admin/equipment/{id}/deactivate", equipmentHandler.Deactivate)
+		r.Post("/admin/equipment/{id}/deactivate", equipmentHandler.Deactivate)
 
 		r.Get("/admin/bookings", bookingHandler.AdminList)
+		r.Get("/admin/users", userHandler.AdminList)
 	})
 
 	return r

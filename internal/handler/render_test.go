@@ -20,6 +20,11 @@ func TestTemplatesParse(t *testing.T) {
 		"equipment_list.html",
 		"equipment_detail.html",
 		"my_bookings.html",
+		"profile.html",
+		"admin_equipment.html",
+		"admin_equipment_edit.html",
+		"admin_bookings.html",
+		"admin_users.html",
 	}
 
 	for _, page := range pages {
@@ -83,6 +88,69 @@ func TestTemplatesExecute(t *testing.T) {
 				StartTime:   now,
 				EndTime:     now.Add(2 * time.Hour),
 				Status:      models.BookingStatusActive,
+			}},
+		},
+		"profile.html": {
+			Title: "Профиль",
+			User:  user,
+			Data:  user,
+		},
+		"admin_equipment.html": {
+			Title: "Оборудование",
+			User:  user,
+			Data: AdminEquipmentPageData{
+				Categories: []models.EquipmentCategory{{
+					ID:   1,
+					Name: "laptops",
+				}},
+				Equipment: []models.Equipment{{
+					ID:              1,
+					Name:            "Lenovo ThinkPad #001",
+					InventoryNumber: "LT-001",
+					CategoryID:      1,
+					Status:          models.EquipmentStatusAvailable,
+				}},
+			},
+		},
+		"admin_equipment_edit.html": {
+			Title: "Edit",
+			User:  user,
+			Data: EquipmentEditPageData{
+				Categories: []models.EquipmentCategory{{
+					ID:   1,
+					Name: "laptops",
+				}},
+				Equipment: models.Equipment{
+					ID:              1,
+					Name:            "Lenovo ThinkPad #001",
+					Description:     "Laptop",
+					InventoryNumber: "LT-001",
+					CategoryID:      1,
+					Status:          models.EquipmentStatusAvailable,
+				},
+			},
+		},
+		"admin_bookings.html": {
+			Title: "Все брони",
+			User:  user,
+			Data: []models.Booking{{
+				ID:          1,
+				UserID:      1,
+				EquipmentID: 1,
+				StartTime:   now,
+				EndTime:     now.Add(2 * time.Hour),
+				Status:      models.BookingStatusActive,
+			}},
+		},
+		"admin_users.html": {
+			Title: "Пользователи",
+			User:  user,
+			Data: []UserResponse{{
+				ID:        1,
+				Name:      "Admin",
+				Email:     "admin@test.com",
+				Role:      models.RoleAdmin,
+				CreatedAt: now,
 			}},
 		},
 	}

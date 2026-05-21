@@ -1,0 +1,67 @@
+{{define "content"}}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Все бронирования</h1>
+    <p class="text-muted mb-0">Администраторский список с возможностью отмены активных броней.</p>
+  </div>
+</div>
+
+<form class="row g-2 mb-4" method="get" action="/admin/bookings">
+  <div class="col-md-3">
+    <input class="form-control" name="user_id" placeholder="ID пользователя">
+  </div>
+  <div class="col-md-3">
+    <input class="form-control" name="equipment_id" placeholder="ID оборудования">
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="status">
+      <option value="">Все статусы</option>
+      <option value="active">active</option>
+      <option value="cancelled">cancelled</option>
+      <option value="completed">completed</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <button class="btn btn-outline-primary w-100" type="submit">Фильтр</button>
+  </div>
+</form>
+
+<div class="table-responsive bg-white border rounded">
+  <table class="table align-middle mb-0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>User</th>
+        <th>Equipment</th>
+        <th>Начало</th>
+        <th>Окончание</th>
+        <th>Статус</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Data}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.UserID}}</td>
+          <td>{{.EquipmentID}}</td>
+          <td>{{.StartTime.Format "2006-01-02 15:04"}}</td>
+          <td>{{.EndTime.Format "2006-01-02 15:04"}}</td>
+          <td><span class="badge text-bg-light">{{.Status}}</span></td>
+          <td class="text-end">
+            {{if eq .Status "active"}}
+              <form method="post" action="/bookings/{{.ID}}/cancel">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Отменить</button>
+              </form>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4">Бронирований нет.</td>
+        </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

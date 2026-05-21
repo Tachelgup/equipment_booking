@@ -20,6 +20,12 @@
           <li class="nav-item"><a class="nav-link" href="/equipment">Каталог</a></li>
           {{if .User}}
             <li class="nav-item"><a class="nav-link" href="/my/bookings">Мои брони</a></li>
+            <li class="nav-item"><a class="nav-link" href="/profile">Профиль</a></li>
+            {{if eq .User.Role "admin"}}
+              <li class="nav-item"><a class="nav-link" href="/admin/equipment">Оборудование</a></li>
+              <li class="nav-item"><a class="nav-link" href="/admin/bookings">Брони</a></li>
+              <li class="nav-item"><a class="nav-link" href="/admin/users">Пользователи</a></li>
+            {{end}}
           {{end}}
         </ul>
         <div class="d-flex align-items-center gap-2">

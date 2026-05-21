@@ -60,6 +60,10 @@ func (h *CategoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 		writeEquipmentError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusCreated, category)
 }
 
@@ -81,19 +85,35 @@ func (h *CategoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 		writeEquipmentError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusOK, category)
 }
 
 type EquipmentHandler struct {
-	equipment EquipmentService
-	renderer  *Renderer
+	equipment  EquipmentService
+	categories CategoryService
+	renderer   *Renderer
 }
 
-func NewEquipmentHandler(equipment EquipmentService, renderer *Renderer) *EquipmentHandler {
+func NewEquipmentHandler(equipment EquipmentService, categories CategoryService, renderer *Renderer) *EquipmentHandler {
 	return &EquipmentHandler{
-		equipment: equipment,
-		renderer:  renderer,
+		equipment:  equipment,
+		categories: categories,
+		renderer:   renderer,
 	}
+}
+
+type AdminEquipmentPageData struct {
+	Equipment  []models.Equipment
+	Categories []models.EquipmentCategory
+}
+
+type EquipmentEditPageData struct {
+	Equipment  models.Equipment
+	Categories []models.EquipmentCategory
 }
 
 func (h *EquipmentHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -140,6 +160,67 @@ func (h *EquipmentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, equipment)
 }
 
+func (h *EquipmentHandler) AdminList(w http.ResponseWriter, r *http.Request) {
+	filter, err := equipmentFilterFromQuery(r)
+	if err != nil {
+		http.Error(w, "invalid filters", http.StatusBadRequest)
+		return
+	}
+	filter.Limit = 100
+
+	equipmentList, err := h.equipment.List(r.Context(), filter)
+	if err != nil {
+		http.Error(w, "failed to list equipment", http.StatusInternalServerError)
+		return
+	}
+
+	categories, err := h.categories.List(r.Context())
+	if err != nil {
+		http.Error(w, "failed to list categories", http.StatusInternalServerError)
+		return
+	}
+
+	if !wantsJSON(r) {
+		h.renderer.Render(w, r, "admin_equipment.html", PageData{
+			Title: "Управление оборудованием",
+			Data: AdminEquipmentPageData{
+				Equipment:  equipmentList,
+				Categories: categories,
+			},
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, equipmentList)
+}
+
+func (h *EquipmentHandler) EditPage(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+
+	equipment, err := h.equipment.GetByID(r.Context(), id)
+	if err != nil {
+		writeEquipmentError(w, err)
+		return
+	}
+
+	categories, err := h.categories.List(r.Context())
+	if err != nil {
+		http.Error(w, "failed to list categories", http.StatusInternalServerError)
+		return
+	}
+
+	h.renderer.Render(w, r, "admin_equipment_edit.html", PageData{
+		Title: equipment.Name,
+		Data: EquipmentEditPageData{
+			Equipment:  equipment,
+			Categories: categories,
+		},
+	})
+}
+
 func (h *EquipmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var input dto.EquipmentRequest
 	if err := readJSONOrForm(r, &input); err != nil {
@@ -150,6 +231,10 @@ func (h *EquipmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	equipment, err := h.equipment.Create(r.Context(), input)
 	if err != nil {
 		writeEquipmentError(w, err)
+		return
+	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
 		return
 	}
 	writeJSON(w, http.StatusCreated, equipment)
@@ -173,6 +258,10 @@ func (h *EquipmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		writeEquipmentError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusOK, equipment)
 }
 
@@ -194,6 +283,10 @@ func (h *EquipmentHandler) ChangeStatus(w http.ResponseWriter, r *http.Request) 
 		writeEquipmentError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
+		return
+	}
 	writeJSON(w, http.StatusOK, equipment)
 }
 
@@ -207,6 +300,10 @@ func (h *EquipmentHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 	equipment, err := h.equipment.SoftDelete(r.Context(), id)
 	if err != nil {
 		writeEquipmentError(w, err)
+		return
+	}
+	if !wantsJSON(r) {
+		http.Redirect(w, r, "/admin/equipment", http.StatusSeeOther)
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)

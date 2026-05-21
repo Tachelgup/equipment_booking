@@ -1,0 +1,114 @@
+{{define "content"}}
+{{$data := .Data}}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Оборудование</h1>
+    <p class="text-muted mb-0">Создание, редактирование и смена статуса экземпляров.</p>
+  </div>
+  <a class="btn btn-outline-primary" href="/equipment">Каталог</a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="border rounded bg-white p-3">
+      <h2 class="h5 mb-3">Новое оборудование</h2>
+      <form method="post" action="/admin/equipment" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="name">Название</label>
+          <input class="form-control" id="name" name="name" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="inventory_number">Инвентарный номер</label>
+          <input class="form-control" id="inventory_number" name="inventory_number" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="category_id">Категория</label>
+          <select class="form-select" id="category_id" name="category_id" required>
+            {{range $data.Categories}}
+              <option value="{{.ID}}">{{.Name}}</option>
+            {{end}}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="status">Статус</label>
+          <select class="form-select" id="status" name="status">
+            <option value="available">available</option>
+            <option value="maintenance">maintenance</option>
+            <option value="inactive">inactive</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="description">Описание</label>
+          <textarea class="form-control" id="description" name="description" rows="2"></textarea>
+        </div>
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="border rounded bg-white p-3">
+      <h2 class="h5 mb-3">Новая категория</h2>
+      <form method="post" action="/admin/categories" class="vstack gap-3">
+        <div>
+          <label class="form-label" for="category_name">Название</label>
+          <input class="form-control" id="category_name" name="name" required>
+        </div>
+        <div>
+          <label class="form-label" for="category_description">Описание</label>
+          <textarea class="form-control" id="category_description" name="description" rows="2"></textarea>
+        </div>
+        <button class="btn btn-outline-primary" type="submit">Добавить категорию</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="table-responsive bg-white border rounded">
+  <table class="table align-middle mb-0">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Название</th>
+        <th>Инв. номер</th>
+        <th>Категория</th>
+        <th>Статус</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range $data.Equipment}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.Name}}</td>
+          <td>{{.InventoryNumber}}</td>
+          <td>{{.CategoryID}}</td>
+          <td>
+            <form method="post" action="/admin/equipment/{{.ID}}/status" class="d-flex gap-2">
+              <select class="form-select form-select-sm" name="status">
+                <option value="available" {{if eq .Status "available"}}selected{{end}}>available</option>
+                <option value="maintenance" {{if eq .Status "maintenance"}}selected{{end}}>maintenance</option>
+                <option value="inactive" {{if eq .Status "inactive"}}selected{{end}}>inactive</option>
+              </select>
+              <button class="btn btn-sm btn-outline-secondary" type="submit">OK</button>
+            </form>
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-2">
+              <a class="btn btn-sm btn-outline-primary" href="/admin/equipment/{{.ID}}/edit">Изменить</a>
+              <form method="post" action="/admin/equipment/{{.ID}}/deactivate">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Списать</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {{else}}
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">Оборудование пока не создано.</td>
+        </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}

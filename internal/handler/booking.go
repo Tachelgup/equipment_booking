@@ -126,6 +126,10 @@ func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 		writeBookingError(w, err)
 		return
 	}
+	if !wantsJSON(r) {
+		redirectBack(w, r, "/my/bookings")
+		return
+	}
 	writeJSON(w, http.StatusOK, booking)
 }
 
@@ -139,6 +143,13 @@ func (h *BookingHandler) AdminList(w http.ResponseWriter, r *http.Request) {
 	bookings, err := h.bookings.ListAll(r.Context(), filter)
 	if err != nil {
 		http.Error(w, "failed to list bookings", http.StatusInternalServerError)
+		return
+	}
+	if !wantsJSON(r) {
+		h.renderer.Render(w, r, "admin_bookings.html", PageData{
+			Title: "Все брони",
+			Data:  bookings,
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, bookings)
@@ -248,4 +259,12 @@ func writeBookingError(w http.ResponseWriter, err error) {
 	default:
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
+}
+
+func redirectBack(w http.ResponseWriter, r *http.Request, fallback string) {
+	target := r.Header.Get("Referer")
+	if target == "" {
+		target = fallback
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
 }

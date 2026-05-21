@@ -1,0 +1,29 @@
+{{define "content"}}
+{{$user := .Data}}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h1 class="h3 mb-3">Профиль</h1>
+    <div class="border rounded bg-white p-3">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Имя</dt>
+        <dd class="col-sm-8">{{$user.Name}}</dd>
+        <dt class="col-sm-4">Email</dt>
+        <dd class="col-sm-8">{{$user.Email}}</dd>
+        <dt class="col-sm-4">Роль</dt>
+        <dd class="col-sm-8">{{$user.Role}}</dd>
+        <dt class="col-sm-4">Создан</dt>
+        <dd class="col-sm-8">{{$user.CreatedAt.Format "2006-01-02 15:04"}}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="border rounded bg-white p-3">
+      <h2 class="h5">Быстрые действия</h2>
+      <div class="d-grid gap-2">
+        <a class="btn btn-outline-primary" href="/my/bookings">Мои брони</a>
+        <a class="btn btn-outline-primary" href="/equipment">Каталог</a>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}
