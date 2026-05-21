@@ -51,13 +51,13 @@ func (h *CategoryHandler) List(w http.ResponseWriter, r *http.Request) {
 func (h *CategoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var input dto.CategoryRequest
 	if err := readJSONOrForm(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/equipment")
 		return
 	}
 
 	category, err := h.categories.Create(r.Context(), input)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -70,19 +70,19 @@ func (h *CategoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *CategoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/admin/equipment")
 		return
 	}
 
 	var input dto.CategoryRequest
 	if err := readJSONOrForm(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/equipment")
 		return
 	}
 
 	category, err := h.categories.Update(r.Context(), id, input)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -147,7 +147,7 @@ func (h *EquipmentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	equipment, err := h.equipment.GetByID(r.Context(), id)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "")
 		return
 	}
 	if !wantsJSON(r) {
@@ -202,7 +202,7 @@ func (h *EquipmentHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 
 	equipment, err := h.equipment.GetByID(r.Context(), id)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "")
 		return
 	}
 
@@ -224,13 +224,13 @@ func (h *EquipmentHandler) EditPage(w http.ResponseWriter, r *http.Request) {
 func (h *EquipmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var input dto.EquipmentRequest
 	if err := readJSONOrForm(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/equipment")
 		return
 	}
 
 	equipment, err := h.equipment.Create(r.Context(), input)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -243,19 +243,19 @@ func (h *EquipmentHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *EquipmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/admin/equipment")
 		return
 	}
 
 	var input dto.EquipmentRequest
 	if err := readJSONOrForm(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/equipment")
 		return
 	}
 
 	equipment, err := h.equipment.Update(r.Context(), id, input)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -268,19 +268,19 @@ func (h *EquipmentHandler) Update(w http.ResponseWriter, r *http.Request) {
 func (h *EquipmentHandler) ChangeStatus(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/admin/equipment")
 		return
 	}
 
 	var input dto.EquipmentStatusRequest
 	if err := readJSONOrForm(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/admin/equipment")
 		return
 	}
 
 	equipment, err := h.equipment.ChangeStatus(r.Context(), id, models.EquipmentStatus(input.Status))
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -293,13 +293,13 @@ func (h *EquipmentHandler) ChangeStatus(w http.ResponseWriter, r *http.Request) 
 func (h *EquipmentHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/admin/equipment")
 		return
 	}
 
 	equipment, err := h.equipment.SoftDelete(r.Context(), id)
 	if err != nil {
-		writeEquipmentError(w, err)
+		writeEquipmentError(w, r, err, "/admin/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -390,7 +390,7 @@ func parseIntOrDefault(value string, fallback int) int {
 	return parsed
 }
 
-func writeEquipmentError(w http.ResponseWriter, err error) {
+func writeEquipmentError(w http.ResponseWriter, r *http.Request, err error, fallback string) {
 	switch {
 	case errors.Is(err, service.ErrCategoryNameRequired),
 		errors.Is(err, service.ErrCategoryNotFound),
@@ -398,14 +398,14 @@ func writeEquipmentError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrInventoryNumberRequired),
 		errors.Is(err, service.ErrCategoryRequired),
 		errors.Is(err, service.ErrInvalidEquipmentStatus):
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, err.Error(), fallback)
 	case errors.Is(err, service.ErrInventoryNumberAlreadyUsed):
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeErrorOrFlash(w, r, http.StatusConflict, err.Error(), fallback)
 	case errors.Is(err, service.ErrCategoryAlreadyExists):
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeErrorOrFlash(w, r, http.StatusConflict, err.Error(), fallback)
 	case errors.Is(err, repository.ErrNotFound):
-		http.Error(w, "not found", http.StatusNotFound)
+		writeErrorOrFlash(w, r, http.StatusNotFound, "not found", fallback)
 	default:
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		writeErrorOrFlash(w, r, http.StatusInternalServerError, "internal server error", fallback)
 	}
 }

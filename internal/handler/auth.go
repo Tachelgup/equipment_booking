@@ -51,13 +51,13 @@ func (h *AuthHandler) RegisterPage(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var input dto.RegisterRequest
 	if err := readRequest(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/register")
 		return
 	}
 
 	result, err := h.authService.Register(r.Context(), input)
 	if err != nil {
-		writeAuthError(w, err)
+		writeAuthError(w, r, err, "/register")
 		return
 	}
 
@@ -68,13 +68,13 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var input dto.LoginRequest
 	if err := readRequest(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/login")
 		return
 	}
 
 	result, err := h.authService.Login(r.Context(), input)
 	if err != nil {
-		writeAuthError(w, err)
+		writeAuthError(w, r, err, "/login")
 		return
 	}
 
@@ -86,7 +86,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(h.sessions.CookieName())
 	if err == nil {
 		if err := h.authService.Logout(r.Context(), cookie.Value); err != nil {
-			http.Error(w, "logout failed", http.StatusInternalServerError)
+			writeErrorOrFlash(w, r, http.StatusInternalServerError, "logout failed", "/")
 			return
 		}
 	}
@@ -141,20 +141,20 @@ func writeAuthSuccess(w http.ResponseWriter, r *http.Request, user models.User, 
 	redirectWithFlash(w, r, "/", "success", message)
 }
 
-func writeAuthError(w http.ResponseWriter, err error) {
+func writeAuthError(w http.ResponseWriter, r *http.Request, err error, fallback string) {
 	switch {
 	case errors.Is(err, service.ErrNameRequired),
 		errors.Is(err, service.ErrEmailRequired),
 		errors.Is(err, service.ErrInvalidEmail),
 		errors.Is(err, service.ErrPasswordRequired),
 		errors.Is(err, authpkg.ErrPasswordTooShort):
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, err.Error(), fallback)
 	case errors.Is(err, service.ErrEmailAlreadyExists):
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeErrorOrFlash(w, r, http.StatusConflict, err.Error(), fallback)
 	case errors.Is(err, service.ErrInvalidCredentials):
-		http.Error(w, err.Error(), http.StatusUnauthorized)
+		writeErrorOrFlash(w, r, http.StatusUnauthorized, err.Error(), fallback)
 	default:
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		writeErrorOrFlash(w, r, http.StatusInternalServerError, "internal server error", fallback)
 	}
 }
 

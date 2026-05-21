@@ -67,3 +67,11 @@ func redirectBackWithFlash(w http.ResponseWriter, r *http.Request, fallback, lev
 	}
 	redirectWithFlash(w, r, target, level, message)
 }
+
+func writeErrorOrFlash(w http.ResponseWriter, r *http.Request, status int, message, fallback string) {
+	if wantsJSON(r) || r.Method == http.MethodGet || fallback == "" {
+		http.Error(w, message, status)
+		return
+	}
+	redirectBackWithFlash(w, r, fallback, "danger", message)
+}

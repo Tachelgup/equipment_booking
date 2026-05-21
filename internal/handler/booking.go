@@ -45,13 +45,13 @@ func (h *BookingHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	var input dto.BookingRequest
 	if err := readBookingRequest(r, &input); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid request", "/equipment")
 		return
 	}
 
 	booking, err := h.bookings.Create(r.Context(), user.ID, input)
 	if err != nil {
-		writeBookingError(w, err)
+		writeBookingError(w, r, err, "/equipment")
 		return
 	}
 	if !wantsJSON(r) {
@@ -98,7 +98,7 @@ func (h *BookingHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	booking, err := h.bookings.GetByID(r.Context(), id, user)
 	if err != nil {
-		writeBookingError(w, err)
+		writeBookingError(w, r, err, "")
 		return
 	}
 	if !wantsJSON(r) {
@@ -117,13 +117,13 @@ func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "invalid id", http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, "invalid id", "/my/bookings")
 		return
 	}
 
 	booking, err := h.bookings.Cancel(r.Context(), id, user)
 	if err != nil {
-		writeBookingError(w, err)
+		writeBookingError(w, r, err, "/my/bookings")
 		return
 	}
 	if !wantsJSON(r) {
@@ -238,7 +238,7 @@ func parseQueryDateTime(value string) (time.Time, error) {
 	return time.Time{}, lastErr
 }
 
-func writeBookingError(w http.ResponseWriter, err error) {
+func writeBookingError(w http.ResponseWriter, r *http.Request, err error, fallback string) {
 	switch {
 	case errors.Is(err, service.ErrBookingEquipmentRequired),
 		errors.Is(err, service.ErrBookingStartRequired),
@@ -249,14 +249,14 @@ func writeBookingError(w http.ResponseWriter, err error) {
 		errors.Is(err, service.ErrBookingInPast),
 		errors.Is(err, service.ErrEquipmentUnavailable),
 		errors.Is(err, service.ErrBookingNotActive):
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorOrFlash(w, r, http.StatusBadRequest, err.Error(), fallback)
 	case errors.Is(err, service.ErrBookingOverlap):
-		http.Error(w, err.Error(), http.StatusConflict)
+		writeErrorOrFlash(w, r, http.StatusConflict, err.Error(), fallback)
 	case errors.Is(err, service.ErrBookingAccessDenied):
-		http.Error(w, err.Error(), http.StatusForbidden)
+		writeErrorOrFlash(w, r, http.StatusForbidden, err.Error(), fallback)
 	case errors.Is(err, repository.ErrNotFound):
-		http.Error(w, "not found", http.StatusNotFound)
+		writeErrorOrFlash(w, r, http.StatusNotFound, "not found", fallback)
 	default:
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		writeErrorOrFlash(w, r, http.StatusInternalServerError, "internal server error", fallback)
 	}
 }
